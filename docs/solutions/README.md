@@ -15,6 +15,8 @@
 | [keychain-acl-resign.md](deployment/keychain-acl-resign.md) | Bug 排查 | ad-hoc 重签名使 keychain ACL 失联 → SecItemCopyMatching 阻塞 securityd，填 key 无效 |
 | [openrouter-usage-integration.md](deployment/openrouter-usage-integration.md) | 架构模式 | OpenRouter 用量监控：/credits 余额 + Analytics API 当日花费（Management Key / UTC 日对齐 / 字段防御解析） |
 | [vol3-h1-parent-outline-parsing.md](workflow/vol3-h1-parent-outline-parsing.md) | Bug 排查 | 卷3 H1 父卷标注 + 全 H1 单元细纲文件不被 parse_outline 识别 → 父卷空壳 / 章节未分类 / 总览缺卡 |
+| [network-speed-32bit-counter-wrap.md](workflow/network-speed-32bit-counter-wrap.md) | Bug 排查 | 菜单栏网速偶发掉 0 = getifaddrs 的 `if_data.ifi_ibytes` 是 32 位、每 4 GiB 回绕 → 逐网卡差分补 2^32；顺带 Timer `.common` 与每秒重绘成本 |
+| [settings-panel-two-column.md](deployment/settings-panel-two-column.md) | 架构模式 | 设置页改左右两列；宽度在 SettingsPanel 硬编码两处（contentRect + setContentSize），必须与 `.frame(width:)` 同步改；回归测试勿写死数据规模 |
 | [commandcode-usage-integration.md](deployment/commandcode-usage-integration.md) | 架构模式 | Command Code GOAT 用量监控：CLI /usage 同源的 /alpha/* 端点（whoami / billing/credits / subscriptions / usage/summary） |
 | [opencode-go-api-key-usage.md](deployment/opencode-go-api-key-usage.md) | 架构模式 | OpenCode GO 用量直查：Go API key 调 /zen/go/v1/usage（rolling/weekly/monthly），无 key 回退 cookie/RPC |
 | [aiusagemonitor-ui-usage-display-20260916.md](workflow/aiusagemonitor-ui-usage-display-20260916.md) | Bug 排查 | Command Code 月度额度布局遮挡 + Tavily 免费版 `plan_limit: null` 解码错误 + key 配置状态区分 |
