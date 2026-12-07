@@ -73,6 +73,8 @@ class DataStore: ObservableObject {
     @Published var hindsightAvailable: Bool = false
     @Published var nextRefreshAt: Date?
     @Published var temperatureData: TemperatureData?
+    @Published var fanRpm: Int?
+    @Published var fanFailed = false
     
     func refreshAll() async {
         isLoading = true
@@ -333,5 +335,23 @@ class DataStore: ObservableObject {
     
     func refreshTemperature() {
         temperatureData = TemperatureMonitor.shared.getStatus()
+    }
+
+    /// 手动刷新远程风扇转速（ssh 阻塞调用放后台；SSH 地址/服务名未配置时直接标记失败）
+    func refreshFan() {
+        let target = UserDefaults.standard.string(forKey: "fanSshTarget") ?? ""
+        let unit = UserDefaults.standard.string(forKey: "fanSystemdUnit") ?? ""
+        guard !target.isEmpty, !unit.isEmpty else {
+            fanRpm = nil
+            fanFailed = true
+            return
+        }
+        Task.detached {
+            let rpm = RemoteFanMonitor.fetchRpm(target: target, unit: unit)
+            await MainActor.run {
+                self.fanRpm = rpm
+                self.fanFailed = (rpm == nil)
+            }
+        }
     }
 }

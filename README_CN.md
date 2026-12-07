@@ -13,7 +13,7 @@
   <img alt="License" src="https://img.shields.io/github/license/zdx52/AIUsageMonitor">
   <img alt="Swift" src="https://img.shields.io/badge/swift-5.0-orange">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-lightgray">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.13.6-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.13.10-blue">
 </p>
 
 AIUsageMonitor 是一个 macOS 菜单栏轻量级系统监控工具，实时显示笔记本温度、CPU 使用率、AI 用量（DeepSeek / Tavily / MiniMax / OpenRouter / Command Code / OpenCode GO / Open Design AMR）和 Hindsight 记忆状态。支持自动刷新和手动刷新。
@@ -128,6 +128,24 @@ cp -r .build/release/AIUsageMonitor AIUsageMonitor.app/Contents/MacOS/
 ```
 
 ## 更新内容
+
+### v1.13.10
+
+- 🔒 **公开仓库脱敏** — 代码里不再硬编码任何主机/IP/用户名/服务名；风扇监控的 SSH 地址（user@IP）和 systemd 服务名全部改为设置项，未配置时卡片会提示先去设置
+- 🐛 **风扇刷新按钮不再带焦点环** — 外观与底部操作按钮完全一致
+
+### v1.13.9
+
+- 🏷️ **风扇卡片设备名称可自定义** — 风扇设置里新增「设备名称」输入框，菜单栏卡片标题（含读取失败提示）跟着变；留空回落通用名称
+
+### v1.13.8
+
+- ⚖️ **菜单弹窗左右栏自动均衡** — 激活的卡片收进一个列表后按奇偶交替分到左右两栏，关掉几个开关不会再出现一边空一边堆，两边数量差最多 1 张
+
+### v1.13.7
+
+- 🌀 **菜单栏显示远程风扇转速** — 菜单弹窗新增风扇卡片（带风扇图标），通过 SSH 读远程服务器风扇守护日志里的实际转速。纯手动刷新：点卡片里的刷新按钮才拉数据，不轮询
+- ⚙️ **设置新增「远程风扇」** — 显示开关 + 设备名称 + SSH 地址（user@IP）+ 服务名，全部可配置
 
 ### v1.13.6
 

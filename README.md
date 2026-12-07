@@ -17,7 +17,7 @@
   <img alt="License" src="https://img.shields.io/github/license/zdx52/AIUsageMonitor">
   <img alt="Swift" src="https://img.shields.io/badge/swift-5.0-orange">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-lightgray">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.13.6-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.13.10-blue">
 </p>
 
 AIUsageMonitor is a lightweight macOS menu bar system monitor that displays real-time laptop temperature, CPU usage, AI service usage (DeepSeek / Tavily / MiniMax / OpenRouter / Command Code / OpenCode GO / Open Design AMR), and Hindsight memory stats. Supports auto-refresh and manual refresh.
@@ -132,6 +132,24 @@ cp -r .build/release/AIUsageMonitor AIUsageMonitor.app/Contents/MacOS/
 ```
 
 ## Changelog
+
+### v1.13.10
+
+- 🔒 **Sanitized for public release** — No hardcoded host/IP/user/service names anywhere; the fan monitor now takes the SSH target (`user@host`) and the systemd unit name from settings, with friendly "not configured yet" prompts
+- 🐛 **Fan refresh button no longer draws a focus ring** — it now looks exactly like the bottom action buttons
+
+### v1.13.9
+
+- 🏷️ **Fan card device name is configurable** — New "设备名称" field in the fan settings; the menu card title (and the failure message) now use it. Empty falls back to a generic label
+
+### v1.13.8
+
+- ⚖️ **Menu popover columns auto-balance** — Active cards are now collected into one list and dealt alternately into the left/right columns, so turning off a few toggles no longer leaves one side empty while the other piles up; both sides differ by at most one card
+
+### v1.13.7
+
+- 🌀 **Remote fan RPM in the menu** — New card in the menu bar popover (with a fan icon) shows a remote Linux server's fan RPM, read over SSH from a systemd daemon log. Manual refresh only: click the card's refresh button to fetch; no polling
+- ⚙️ **Settings → fan** — Toggle, device name, SSH target (`user@host`) and systemd unit name are all user-configurable
 
 ### v1.13.6
 

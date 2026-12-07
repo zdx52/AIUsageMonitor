@@ -39,447 +39,17 @@ struct MenuBarView: View {
             }
             .padding(.bottom, 2)
             
-            // MARK: - 两栏布局
-            
+// MARK: - 卡片区（按激活内容自动左右均衡排布）
             HStack(alignment: .top, spacing: 12) {
-                // ===== 左栏：系统相关 =====
                 VStack(spacing: 12) {
-                    
-                    // MARK: - 温度监控
-                    if UserDefaults.standard.object(forKey: "showTemperature") as? Bool ?? true {
-                        UsageCard(
-                            icon: "thermometer",
-                            title: "温度",
-                            iconColor: .red,
-                            backgroundColor: .red.opacity(0.08)
-                        ) {
-                            if let td = dataStore.temperatureData {
-                                if let temp = td.cpuTemperature ?? td.batteryTemperature {
-                                    UsageRow(label: "CPU温度", value: String(format: "%.1f°C", temp))
-                                } else {
-                                    UsageRow(label: "CPU温度", value: "—")
-                                }
-                                if let gpuTemp = td.gpuTemperature {
-                                    UsageRow(label: "GPU温度", value: String(format: "%.1f°C", gpuTemp))
-                                } else {
-                                    UsageRow(label: "GPU温度", value: "—")
-                                }
-                                UsageRow(label: "CPU 使用", value: td.cpuUsage != nil ? String(format: "%.0f%%", td.cpuUsage!) : "—")
-                                HStack(spacing: 4) {
-                                    Image(systemName: td.thermalStateIcon)
-                                        .font(.caption2)
-                                        .foregroundStyle(thermalStateColor(td.thermalState))
-                                    Text(td.thermalStateLabel)
-                                        .font(.caption)
-                                        .foregroundStyle(thermalStateColor(td.thermalState))
-                                }
-                            } else {
-                                Text("获取中...")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    
-                    // MARK: - Hindsight 数据
-                    if UserDefaults.standard.bool(forKey: "showHindsight"),
-                       dataStore.hindsightAvailable || dataStore.hindsightStats != nil {
-                        UsageCard(
-                            icon: "brain.head.profile",
-                            title: "Hindsight",
-                            iconColor: .indigo,
-                            backgroundColor: .indigo.opacity(0.08)
-                        ) {
-                            if let hs = dataStore.hindsightStats {
-                                UsageRow(label: "记忆总数", value: "\(hs.totalMemories)")
-                                UsageRow(label: "经验", value: "\(hs.experiences)")
-                                UsageRow(label: "观察", value: "\(hs.observations)")
-                                UsageRow(label: "世界知识", value: "\(hs.worldFacts)")
-                                if let ver = hs.version {
-                                    UsageRow(label: "版本", value: "v\(ver)")
-                                }
-                                if hs.hasUpdate, let latest = hs.latestVersion {
-                                    HStack {
-                                        Text("更新")
-                                            .font(.caption)
-                                            .foregroundStyle(.tertiary)
-                                        Spacer()
-                                        Text("⬆ v\(latest) 可用")
-                                            .font(.footnote)
-                                            .fontWeight(.semibold)
-                                            .foregroundStyle(.orange)
-                                    }
-                                }
-                            } else {
-                                HStack(spacing: 4) {
-                                    Circle().fill(.green).frame(width: 6, height: 6)
-                                    Text("服务在线")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                    }
+                    ForEach(Array(leftCards.enumerated()), id: \.offset) { _, card in card }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .top)
                 
-                // ===== 右栏：AI 用量相关 =====
                 VStack(spacing: 12) {
-                    
-                    // MARK: - DeepSeek 数据
-                    if UserDefaults.standard.bool(forKey: "showDeepSeek") {
-                        UsageCard(
-                            icon: "waveform.path.ecg",
-                            title: "DeepSeek",
-                            iconColor: .purple,
-                            backgroundColor: deepSeekBackgroundColor
-                        ) {
-                            if let ds = dataStore.deepSeekBalance {
-                                UsageRow(label: "总余额", value: "¥\(String(format: "%.2f", ds.totalBalance))")
-                                UsageRow(label: "赠送余额", value: "¥\(String(format: "%.2f", ds.grantedBalance))")
-                                UsageRow(label: "充值余额", value: "¥\(String(format: "%.2f", ds.toppedUpBalance))")
-                                if ds.todayCost > 0 {
-                                    UsageRow(label: "今日消耗", value: "¥\(String(format: "%.2f", ds.todayCost))")
-                                }
-                                Text("货币: \(ds.currency)")
-                                    .font(.caption)
-                                    .foregroundStyle(.tertiary)
-                                
-                                if ds.totalBalance < 5 {
-                                    Label("余额不足，请尽快充值", systemImage: "exclamationmark.triangle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.red)
-                                } else if ds.totalBalance < 20 {
-                                    Label("余额偏低", systemImage: "exclamationmark.triangle")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                }
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 DeepSeek API Key")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-                    
-                    // MARK: - Tavily 数据
-                    if UserDefaults.standard.bool(forKey: "showTavily") {
-                        UsageCard(
-                            icon: "magnifyingglass",
-                            title: "Tavily",
-                            iconColor: .cyan,
-                            backgroundColor: .cyan.opacity(0.1)
-                        ) {
-                            if let tv = dataStore.tavilyUsage {
-                                UsageRow(label: "计划", value: tv.plan)
-                                
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("已用/总额度")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text("\(tv.creditsUsed)/\(tv.monthlyLimit)")
-                                            .font(.caption)
-                                            .fontWeight(.medium)
-                                    }
-                                    ProgressBar(
-                                        percentage: tv.monthlyLimit > 0
-                                            ? Double(tv.creditsUsed) / Double(tv.monthlyLimit) * 100
-                                            : 0
-                                    )
-                                }
-                                
-                                UsageRow(label: "剩余", value: "\(tv.remaining)")
-                                if dataStore.tavilyRateLimited {
-                                    Label("API 请求频繁，显示缓存数据", systemImage: "clock.arrow.circlepath")
-                                        .font(.caption2)
-                                        .foregroundStyle(.orange)
-                                }
-                            } else if dataStore.tavilyRateLimited {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Label("API 请求频繁", systemImage: "clock.arrow.circlepath")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                    Text("请等待几分钟后自动恢复")
-                                        .font(.caption2)
-                                        .foregroundStyle(.tertiary)
-                                }
-                            } else if dataStore.tavilyKeyConfigured {
-                                Label("获取失败，请检查网络或 Key", systemImage: "exclamationmark.triangle")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                                Text("将在下次自动重试")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 Tavily API Key")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-                    
-                    // MARK: - OpenCode GO 数据
-                    if UserDefaults.standard.bool(forKey: "showOpenCode") {
-                        UsageCard(
-                            icon: "arrow.triangle.2.circlepath",
-                            title: "OpenCode GO",
-                            iconColor: .orange,
-                            backgroundColor: .orange.opacity(0.1)
-                        ) {
-                            switch dataStore.openCodeStatus {
-                            case .notConfigured:
-                                Text("未配置")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 OpenCode 工作区")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-
-                            case .noCookies:
-                                OpenCodeLoginPanel(statusIcon: "exclamationmark.triangle", statusText: "登录已过期", statusColor: .orange)
-                            case .needsLogin:
-                                OpenCodeLoginPanel(statusIcon: "exclamationmark.triangle", statusText: "需要登录", statusColor: .orange)
-                            case .fetchFailed:
-                                OpenCodeLoginPanel(statusIcon: "xmark.circle.fill", statusText: "数据获取失败", statusColor: .red)
-
-                            case .success:
-                                if let oc = dataStore.openCodeUsage {
-                                    if let rolling = oc.rollingPercent {
-                                        UsageProgressRow(label: "滚动用量", percentage: rolling)
-                                        if let reset = oc.rollingResetText {
-                                            Text("重置于 \(reset)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.tertiary)
-                                        }
-                                    }
-
-                                    if let weekly = oc.weeklyPercent {
-                                        UsageProgressRow(label: "每周用量", percentage: weekly)
-                                        if let reset = oc.weeklyResetText {
-                                            Text("重置于 \(reset)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.tertiary)
-                                        }
-                                    }
-
-                                    if let monthly = oc.monthlyPercent {
-                                        UsageProgressRow(label: "每月用量", percentage: monthly)
-                                        if let reset = oc.monthlyResetText {
-                                            Text("重置于 \(reset)")
-                                                .font(.caption2)
-                                                .foregroundStyle(.tertiary)
-                                        }
-                                    }
-
-                                    if oc.rollingPercent == nil && oc.weeklyPercent == nil && oc.monthlyPercent == nil {
-                                        if let pct = oc.rpcUsagePercent {
-                                            UsageProgressRow(label: "用量", percentage: pct)
-                                        } else if !oc.usagePercentages.isEmpty {
-                                            UsageProgressRow(label: "用量", percentage: Double(oc.usagePercentages.first!))
-                                        } else {
-                                            UsageRow(label: "状态", value: "已订阅")
-                                        }
-                                    }
-
-                                    if oc.useBalance {
-                                        Label("已启用余额补充", systemImage: "checkmark.circle.fill")
-                                            .font(.caption)
-                                            .foregroundStyle(.green)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // MARK: - Command Code 数据
-                    if UserDefaults.standard.object(forKey: "showCommandCode") as? Bool ?? true {
-                        UsageCard(
-                            icon: "hare.fill",
-                            title: "Command Code",
-                            iconColor: .green,
-                            backgroundColor: commandCodeBackgroundColor
-                        ) {
-                            if let cc = dataStore.commandCodeUsage, cc.hasUsageData {
-                                if let plan = cc.plan {
-                                    UsageRow(label: "计划", value: plan.replacingOccurrences(of: "individual-", with: "").uppercased())
-                                }
-
-                                // 5小时窗口
-                                if let fh = cc.fiveHourUsed, let cap = cc.fiveHourCap, cap > 0 {
-                                    UsageProgressRow(label: "5小时窗口", percentage: fh / cap * 100)
-                                    if let reset = cc.fiveHourResetAt {
-                                        Text("重置于 \(countdownText(from: reset))")
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-
-                                // 每周窗口
-                                if let wk = cc.weeklyUsed, let cap = cc.weeklyCap, cap > 0 {
-                                    UsageProgressRow(label: "每周窗口", percentage: wk / cap * 100)
-                                    if let reset = cc.resetAt {
-                                        Text("重置于 \(countdownText(from: reset))")
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-
-                                // 月度额度（官网：GOAT 月限额 $70，百分数显示）
-                                if cc.monthlyCredits != nil {
-                                    UsageProgressRow(label: "月度额度", percentage: cc.monthlyUsedPercent)
-                                    if let reset = cc.monthlyResetAt {
-                                        Text("重置于 \(countdownText(from: reset))")
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-
-                                // 本期汇总
-                                if let cost = cc.periodTotalCost {
-                                    UsageRow(label: "本期花费", value: "$\(String(format: "%.2f", cost))")
-                                }
-                                if let count = cc.periodTotalCount {
-                                    UsageRow(label: "请求数", value: "\(count)")
-                                }
-                                if let tokens = cc.periodTotalTokens {
-                                    UsageRow(label: "Tokens", value: formatTokenCount(tokens))
-                                }
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 Command Code API Key")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-
-                    // MARK: - Open Design AMR 数据
-                    if UserDefaults.standard.object(forKey: "showOpenDesign") as? Bool ?? true {
-                        UsageCard(
-                            icon: "square.stack.3d.up.fill",
-                            title: "Open Design (AMR)",
-                            iconColor: .indigo,
-                            backgroundColor: .indigo.opacity(0.08)
-                        ) {
-                            if let od = dataStore.openDesignUsage, !od.windows.isEmpty {
-                                if let tier = od.tier {
-                                    UsageRow(label: "计划", value: tier.uppercased())
-                                }
-                                ForEach(od.windows, id: \.seconds) { window in
-                                    UsageProgressRow(label: "\(window.label)窗口", percentage: window.usedPercent)
-                                    if let reset = window.resetsAt {
-                                        Text("重置于 \(countdownText(from: reset))")
-                                            .font(.caption2)
-                                            .foregroundStyle(.tertiary)
-                                    }
-                                }
-                                if let balance = od.balanceUsd {
-                                    UsageRow(label: "钱包余额", value: String(format: "$%.2f", balance))
-                                }
-                                if dataStore.openDesignStale {
-                                    Text("⚠️ 本次读取失败，显示上次数据")
-                                        .font(.caption2)
-                                        .foregroundStyle(.orange)
-                                }
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("需本机安装并登录 Open Design（读 vela billing）")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-
-                    // MARK: - MiniMax Token Plan
-                    if UserDefaults.standard.object(forKey: "showMiniMax") as? Bool ?? true {
-                        let showVideo = UserDefaults.standard.object(forKey: "showMiniMaxVideo") as? Bool ?? false
-                        UsageCard(
-                            icon: "sparkles",
-                            title: "MiniMax (中国)",
-                            iconColor: .pink,
-                            backgroundColor: .pink.opacity(0.08)
-                        ) {
-                            if let mx = dataStore.miniMaxUsage, mx.hasSubscriptionData {
-                                // 顶部状态 label（API status 错误 / 限流等）
-                                if let label = miniMaxStatusLabel(mx) {
-                                    label
-                                }
-                                // 各模型族：默认隐藏 video
-                                let visibleModels = mx.models.filter { model in
-                                    showVideo || model.modelName.lowercased() != "video"
-                                }
-                                ForEach(visibleModels, id: \.modelName) { model in
-                                    miniMaxModelSection(model)
-                                }
-                            } else if let mx = dataStore.miniMaxUsage, let code = mx.statusCode, code != 0 {
-                                Text("API 错误 \(code): \(mx.statusMsg ?? "")")
-                                    .font(.caption)
-                                    .foregroundStyle(.red)
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 MiniMax 订阅 Key")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
-
-                    // MARK: - OpenRouter 数据
-                    if UserDefaults.standard.object(forKey: "showOpenRouter") as? Bool ?? true {
-                        UsageCard(
-                            icon: "network",
-                            title: "OpenRouter",
-                            iconColor: .blue,
-                            backgroundColor: openRouterBackgroundColor
-                        ) {
-                            if let or = dataStore.openRouterUsage, or.hasUsageData {
-                                UsageRow(label: "总充值", value: "$\(String(format: "%.2f", or.totalCredits))")
-                                if let today = or.todaySpend {
-                                    UsageRow(label: "当日使用", value: "$\(String(format: "%.2f", today))")
-                                }
-
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text("已用/总额度")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text("$\(String(format: "%.2f", or.totalUsage))/$\(String(format: "%.2f", or.totalCredits))")
-                                            .font(.caption)
-                                            .fontWeight(.medium)
-                                    }
-                                    ProgressBar(percentage: or.usedPercent)
-                                }
-
-                                UsageRow(label: "剩余", value: "$\(String(format: "%.2f", or.remaining))")
-
-                                if or.usedPercent >= 80 {
-                                    Label("额度即将耗尽，请及时充值", systemImage: "exclamationmark.triangle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.red)
-                                } else if or.usedPercent >= 50 {
-                                    Label("额度使用过半", systemImage: "exclamationmark.triangle")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                }
-                            } else {
-                                Text("暂无数据")
-                                    .foregroundStyle(.secondary)
-                                Text("请在设置中配置 OpenRouter Management Key")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                            }
-                        }
-                    }
+                    ForEach(Array(rightCards.enumerated()), id: \.offset) { _, card in card }
                 }
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, alignment: .top)
             }
             
             // 刷新时间
@@ -564,6 +134,524 @@ struct MenuBarView: View {
         .onReceive(countdownTimer) { _ in now = Date() }
     }
     
+    // MARK: - 激活卡片收集（按激活顺序左右均分，避免单边堆积）
+    private var activeCards: [AnyView] {
+        var cards: [AnyView] = []
+        if UserDefaults.standard.object(forKey: "showTemperature") as? Bool ?? true {
+            cards.append(AnyView(temperatureCard))
+        }
+        if UserDefaults.standard.object(forKey: "showFanCard") as? Bool ?? true {
+            cards.append(AnyView(fanCard))
+        }
+        if UserDefaults.standard.bool(forKey: "showHindsight"), dataStore.hindsightAvailable || dataStore.hindsightStats != nil {
+            cards.append(AnyView(hindsightCard))
+        }
+        if UserDefaults.standard.bool(forKey: "showDeepSeek") {
+            cards.append(AnyView(deepSeekCard))
+        }
+        if UserDefaults.standard.bool(forKey: "showTavily") {
+            cards.append(AnyView(tavilyCard))
+        }
+        if UserDefaults.standard.bool(forKey: "showOpenCode") {
+            cards.append(AnyView(openCodeCard))
+        }
+        if UserDefaults.standard.object(forKey: "showCommandCode") as? Bool ?? true {
+            cards.append(AnyView(commandCodeCard))
+        }
+        if UserDefaults.standard.object(forKey: "showOpenDesign") as? Bool ?? true {
+            cards.append(AnyView(openDesignCard))
+        }
+        if UserDefaults.standard.object(forKey: "showMiniMax") as? Bool ?? true {
+            cards.append(AnyView(miniMaxCard))
+        }
+        if UserDefaults.standard.object(forKey: "showOpenRouter") as? Bool ?? true {
+            cards.append(AnyView(openRouterCard))
+        }
+        return cards
+    }
+
+    private var leftCards: [AnyView] {
+        Array(activeCards.enumerated()).filter { $0.offset % 2 == 0 }.map { $0.element }
+    }
+
+    private var rightCards: [AnyView] {
+        Array(activeCards.enumerated()).filter { $0.offset % 2 == 1 }.map { $0.element }
+    }
+
+    // MARK: - temperature 卡片
+    private var temperatureCard: some View {
+        UsageCard(
+            icon: "thermometer",
+            title: "温度",
+            iconColor: .red,
+            backgroundColor: .red.opacity(0.08)
+        ) {
+            if let td = dataStore.temperatureData {
+                if let temp = td.cpuTemperature ?? td.batteryTemperature {
+                    UsageRow(label: "CPU温度", value: String(format: "%.1f°C", temp))
+                } else {
+                    UsageRow(label: "CPU温度", value: "—")
+                }
+                if let gpuTemp = td.gpuTemperature {
+                    UsageRow(label: "GPU温度", value: String(format: "%.1f°C", gpuTemp))
+                } else {
+                    UsageRow(label: "GPU温度", value: "—")
+                }
+                UsageRow(label: "CPU 使用", value: td.cpuUsage != nil ? String(format: "%.0f%%", td.cpuUsage!) : "—")
+                HStack(spacing: 4) {
+                    Image(systemName: td.thermalStateIcon)
+                        .font(.caption2)
+                        .foregroundStyle(thermalStateColor(td.thermalState))
+                    Text(td.thermalStateLabel)
+                        .font(.caption)
+                        .foregroundStyle(thermalStateColor(td.thermalState))
+                }
+            } else {
+                Text("获取中...")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - fan 卡片
+    /// 风扇卡片显示名（设置里可改，默认「远程」）
+    private var fanDeviceName: String {
+        let n = UserDefaults.standard.string(forKey: "fanDeviceName") ?? ""
+        return n.isEmpty ? "远程" : n
+    }
+
+    private var fanCardNotConfigured: Bool {
+        (UserDefaults.standard.string(forKey: "fanSshTarget") ?? "").isEmpty
+            || (UserDefaults.standard.string(forKey: "fanSystemdUnit") ?? "").isEmpty
+    }
+
+    private var fanCard: some View {
+        UsageCard(
+            icon: "fan",
+            title: "\(fanDeviceName) 风扇",
+            iconColor: .teal,
+            backgroundColor: .teal.opacity(0.08)
+        ) {
+            if let rpm = dataStore.fanRpm {
+                UsageRow(label: "风扇转速", value: "\(rpm) RPM")
+            } else if fanCardNotConfigured {
+                Text("请先在设置中填写 SSH 地址与服务名")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if dataStore.fanFailed {
+                Text("读取失败（远程连不上或服务未运行）")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("点下方刷新读取")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            HStack {
+                Spacer()
+                Button(action: { dataStore.refreshFan() }) {
+                    Label("刷新", systemImage: "arrow.clockwise")
+                        .font(.caption)
+                }
+                .focusable(false)
+            }
+        }
+    }
+
+    // MARK: - hindsight 卡片
+    private var hindsightCard: some View {
+        UsageCard(
+            icon: "brain.head.profile",
+            title: "Hindsight",
+            iconColor: .indigo,
+            backgroundColor: .indigo.opacity(0.08)
+        ) {
+            if let hs = dataStore.hindsightStats {
+                UsageRow(label: "记忆总数", value: "\(hs.totalMemories)")
+                UsageRow(label: "经验", value: "\(hs.experiences)")
+                UsageRow(label: "观察", value: "\(hs.observations)")
+                UsageRow(label: "世界知识", value: "\(hs.worldFacts)")
+                if let ver = hs.version {
+                    UsageRow(label: "版本", value: "v\(ver)")
+                }
+                if hs.hasUpdate, let latest = hs.latestVersion {
+                    HStack {
+                        Text("更新")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                        Spacer()
+                        Text("⬆ v\(latest) 可用")
+                            .font(.footnote)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.orange)
+                    }
+                }
+            } else {
+                HStack(spacing: 4) {
+                    Circle().fill(.green).frame(width: 6, height: 6)
+                    Text("服务在线")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - deepSeek 卡片
+    private var deepSeekCard: some View {
+        UsageCard(
+            icon: "waveform.path.ecg",
+            title: "DeepSeek",
+            iconColor: .purple,
+            backgroundColor: deepSeekBackgroundColor
+        ) {
+            if let ds = dataStore.deepSeekBalance {
+                UsageRow(label: "总余额", value: "¥\(String(format: "%.2f", ds.totalBalance))")
+                UsageRow(label: "赠送余额", value: "¥\(String(format: "%.2f", ds.grantedBalance))")
+                UsageRow(label: "充值余额", value: "¥\(String(format: "%.2f", ds.toppedUpBalance))")
+                if ds.todayCost > 0 {
+                    UsageRow(label: "今日消耗", value: "¥\(String(format: "%.2f", ds.todayCost))")
+                }
+                Text("货币: \(ds.currency)")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                
+                if ds.totalBalance < 5 {
+                    Label("余额不足，请尽快充值", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                } else if ds.totalBalance < 20 {
+                    Label("余额偏低", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 DeepSeek API Key")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - tavily 卡片
+    private var tavilyCard: some View {
+        UsageCard(
+            icon: "magnifyingglass",
+            title: "Tavily",
+            iconColor: .cyan,
+            backgroundColor: .cyan.opacity(0.1)
+        ) {
+            if let tv = dataStore.tavilyUsage {
+                UsageRow(label: "计划", value: tv.plan)
+                
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("已用/总额度")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(tv.creditsUsed)/\(tv.monthlyLimit)")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    ProgressBar(
+                        percentage: tv.monthlyLimit > 0
+                            ? Double(tv.creditsUsed) / Double(tv.monthlyLimit) * 100
+                            : 0
+                    )
+                }
+                
+                UsageRow(label: "剩余", value: "\(tv.remaining)")
+                if dataStore.tavilyRateLimited {
+                    Label("API 请求频繁，显示缓存数据", systemImage: "clock.arrow.circlepath")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            } else if dataStore.tavilyRateLimited {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label("API 请求频繁", systemImage: "clock.arrow.circlepath")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                    Text("请等待几分钟后自动恢复")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            } else if dataStore.tavilyKeyConfigured {
+                Label("获取失败，请检查网络或 Key", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                Text("将在下次自动重试")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 Tavily API Key")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - openCode 卡片
+    private var openCodeCard: some View {
+        UsageCard(
+            icon: "arrow.triangle.2.circlepath",
+            title: "OpenCode GO",
+            iconColor: .orange,
+            backgroundColor: .orange.opacity(0.1)
+        ) {
+            switch dataStore.openCodeStatus {
+            case .notConfigured:
+                Text("未配置")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 OpenCode 工作区")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+            case .noCookies:
+                OpenCodeLoginPanel(statusIcon: "exclamationmark.triangle", statusText: "登录已过期", statusColor: .orange)
+            case .needsLogin:
+                OpenCodeLoginPanel(statusIcon: "exclamationmark.triangle", statusText: "需要登录", statusColor: .orange)
+            case .fetchFailed:
+                OpenCodeLoginPanel(statusIcon: "xmark.circle.fill", statusText: "数据获取失败", statusColor: .red)
+
+            case .success:
+                if let oc = dataStore.openCodeUsage {
+                    if let rolling = oc.rollingPercent {
+                        UsageProgressRow(label: "滚动用量", percentage: rolling)
+                        if let reset = oc.rollingResetText {
+                            Text("重置于 \(reset)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    if let weekly = oc.weeklyPercent {
+                        UsageProgressRow(label: "每周用量", percentage: weekly)
+                        if let reset = oc.weeklyResetText {
+                            Text("重置于 \(reset)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    if let monthly = oc.monthlyPercent {
+                        UsageProgressRow(label: "每月用量", percentage: monthly)
+                        if let reset = oc.monthlyResetText {
+                            Text("重置于 \(reset)")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+
+                    if oc.rollingPercent == nil && oc.weeklyPercent == nil && oc.monthlyPercent == nil {
+                        if let pct = oc.rpcUsagePercent {
+                            UsageProgressRow(label: "用量", percentage: pct)
+                        } else if !oc.usagePercentages.isEmpty {
+                            UsageProgressRow(label: "用量", percentage: Double(oc.usagePercentages.first!))
+                        } else {
+                            UsageRow(label: "状态", value: "已订阅")
+                        }
+                    }
+
+                    if oc.useBalance {
+                        Label("已启用余额补充", systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - commandCode 卡片
+    private var commandCodeCard: some View {
+        UsageCard(
+            icon: "hare.fill",
+            title: "Command Code",
+            iconColor: .green,
+            backgroundColor: commandCodeBackgroundColor
+        ) {
+            if let cc = dataStore.commandCodeUsage, cc.hasUsageData {
+                if let plan = cc.plan {
+                    UsageRow(label: "计划", value: plan.replacingOccurrences(of: "individual-", with: "").uppercased())
+                }
+
+                // 5小时窗口
+                if let fh = cc.fiveHourUsed, let cap = cc.fiveHourCap, cap > 0 {
+                    UsageProgressRow(label: "5小时窗口", percentage: fh / cap * 100)
+                    if let reset = cc.fiveHourResetAt {
+                        Text("重置于 \(countdownText(from: reset))")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                // 每周窗口
+                if let wk = cc.weeklyUsed, let cap = cc.weeklyCap, cap > 0 {
+                    UsageProgressRow(label: "每周窗口", percentage: wk / cap * 100)
+                    if let reset = cc.resetAt {
+                        Text("重置于 \(countdownText(from: reset))")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                // 月度额度（官网：GOAT 月限额 $70，百分数显示）
+                if cc.monthlyCredits != nil {
+                    UsageProgressRow(label: "月度额度", percentage: cc.monthlyUsedPercent)
+                    if let reset = cc.monthlyResetAt {
+                        Text("重置于 \(countdownText(from: reset))")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+
+                // 本期汇总
+                if let cost = cc.periodTotalCost {
+                    UsageRow(label: "本期花费", value: "$\(String(format: "%.2f", cost))")
+                }
+                if let count = cc.periodTotalCount {
+                    UsageRow(label: "请求数", value: "\(count)")
+                }
+                if let tokens = cc.periodTotalTokens {
+                    UsageRow(label: "Tokens", value: formatTokenCount(tokens))
+                }
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 Command Code API Key")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - openDesign 卡片
+    private var openDesignCard: some View {
+        UsageCard(
+            icon: "square.stack.3d.up.fill",
+            title: "Open Design (AMR)",
+            iconColor: .indigo,
+            backgroundColor: .indigo.opacity(0.08)
+        ) {
+            if let od = dataStore.openDesignUsage, !od.windows.isEmpty {
+                if let tier = od.tier {
+                    UsageRow(label: "计划", value: tier.uppercased())
+                }
+                ForEach(od.windows, id: \.seconds) { window in
+                    UsageProgressRow(label: "\(window.label)窗口", percentage: window.usedPercent)
+                    if let reset = window.resetsAt {
+                        Text("重置于 \(countdownText(from: reset))")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                if let balance = od.balanceUsd {
+                    UsageRow(label: "钱包余额", value: String(format: "$%.2f", balance))
+                }
+                if dataStore.openDesignStale {
+                    Text("⚠️ 本次读取失败，显示上次数据")
+                        .font(.caption2)
+                        .foregroundStyle(.orange)
+                }
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("需本机安装并登录 Open Design（读 vela billing）")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - miniMax 卡片
+    @ViewBuilder
+    private var miniMaxCard: some View {
+        let showVideo = UserDefaults.standard.object(forKey: "showMiniMaxVideo") as? Bool ?? false
+        UsageCard(
+            icon: "sparkles",
+            title: "MiniMax (中国)",
+            iconColor: .pink,
+            backgroundColor: .pink.opacity(0.08)
+        ) {
+            if let mx = dataStore.miniMaxUsage, mx.hasSubscriptionData {
+                // 顶部状态 label（API status 错误 / 限流等）
+                if let label = miniMaxStatusLabel(mx) {
+                    label
+                }
+                // 各模型族：默认隐藏 video
+                let visibleModels = mx.models.filter { model in
+                    showVideo || model.modelName.lowercased() != "video"
+                }
+                ForEach(visibleModels, id: \.modelName) { model in
+                    miniMaxModelSection(model)
+                }
+            } else if let mx = dataStore.miniMaxUsage, let code = mx.statusCode, code != 0 {
+                Text("API 错误 \(code): \(mx.statusMsg ?? "")")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 MiniMax 订阅 Key")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
+    // MARK: - openRouter 卡片
+    private var openRouterCard: some View {
+        UsageCard(
+            icon: "network",
+            title: "OpenRouter",
+            iconColor: .blue,
+            backgroundColor: openRouterBackgroundColor
+        ) {
+            if let or = dataStore.openRouterUsage, or.hasUsageData {
+                UsageRow(label: "总充值", value: "$\(String(format: "%.2f", or.totalCredits))")
+                if let today = or.todaySpend {
+                    UsageRow(label: "当日使用", value: "$\(String(format: "%.2f", today))")
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("已用/总额度")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("$\(String(format: "%.2f", or.totalUsage))/$\(String(format: "%.2f", or.totalCredits))")
+                            .font(.caption)
+                            .fontWeight(.medium)
+                    }
+                    ProgressBar(percentage: or.usedPercent)
+                }
+
+                UsageRow(label: "剩余", value: "$\(String(format: "%.2f", or.remaining))")
+
+                if or.usedPercent >= 80 {
+                    Label("额度即将耗尽，请及时充值", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                } else if or.usedPercent >= 50 {
+                    Label("额度使用过半", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+            } else {
+                Text("暂无数据")
+                    .foregroundStyle(.secondary)
+                Text("请在设置中配置 OpenRouter Management Key")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+    }
+
     // MARK: - DeepSeek 背景色（余额预警）
     
     private var deepSeekBackgroundColor: Color {

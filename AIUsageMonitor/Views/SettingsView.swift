@@ -32,6 +32,10 @@ struct SettingsView: View {
     @State private var showHindsight: Bool = true
     @State private var showOpenDesign: Bool = true
     @State private var openDesignWorkspaceId: String = ""
+    @State private var showFanCard: Bool = true
+    @State private var fanDeviceName: String = ""
+    @State private var fanSshTarget: String = ""
+    @State private var fanSystemdUnit: String = ""
     
     
     var body: some View {
@@ -352,6 +356,38 @@ struct SettingsView: View {
                         }
                         .padding(.vertical, 4)
                     }
+                    // 远程风扇设置
+                    GroupBox("🌀 远程风扇") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Toggle("在菜单栏显示风扇卡片", isOn: $showFanCard)
+
+                            Text("设备名称（显示在菜单栏卡片标题）")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+
+                            TextField("远程", text: $fanDeviceName)
+                                .textFieldStyle(.roundedBorder)
+
+                            Text("SSH 地址（user@IP，需免密登录）")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+
+                            TextField("user@100.x.x.x", text: $fanSshTarget)
+                                .textFieldStyle(.roundedBorder)
+
+                            Text("风扇日志服务名（systemd unit）")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+
+                            TextField("fan-sync", text: $fanSystemdUnit)
+                                .textFieldStyle(.roundedBorder)
+
+                            Text("手动刷新时通过 SSH 读取远程服务器风扇日志里的实际转速")
+                                .font(.caption2)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -391,6 +427,10 @@ struct SettingsView: View {
         showHindsight = UserDefaults.standard.object(forKey: "showHindsight") as? Bool ?? true
         showOpenDesign = UserDefaults.standard.object(forKey: "showOpenDesign") as? Bool ?? true
         openDesignWorkspaceId = UserDefaults.standard.string(forKey: "openDesignWorkspaceId") ?? ""
+        showFanCard = UserDefaults.standard.object(forKey: "showFanCard") as? Bool ?? true
+        fanDeviceName = UserDefaults.standard.string(forKey: "fanDeviceName") ?? ""
+        fanSshTarget = UserDefaults.standard.string(forKey: "fanSshTarget") ?? ""
+        fanSystemdUnit = UserDefaults.standard.string(forKey: "fanSystemdUnit") ?? ""
     }
 
     private func saveSettings() {
@@ -413,6 +453,10 @@ struct SettingsView: View {
         UserDefaults.standard.set(showHindsight, forKey: "showHindsight")
         UserDefaults.standard.set(showOpenDesign, forKey: "showOpenDesign")
         UserDefaults.standard.set(openDesignWorkspaceId, forKey: "openDesignWorkspaceId")
+        UserDefaults.standard.set(showFanCard, forKey: "showFanCard")
+        UserDefaults.standard.set(fanDeviceName, forKey: "fanDeviceName")
+        UserDefaults.standard.set(fanSshTarget, forKey: "fanSshTarget")
+        UserDefaults.standard.set(fanSystemdUnit, forKey: "fanSystemdUnit")
         
         withAnimation {
             saveMessage = "✅ 已保存"
