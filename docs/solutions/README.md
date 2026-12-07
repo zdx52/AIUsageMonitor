@@ -24,4 +24,5 @@
 | [dock-window-presence.md](deployment/dock-window-presence.md) | 架构模式 | 菜单栏 app 窗口开→Dock 图标出现、全关→消失（activationPolicy 动态切换） |
 | [blank-swiftui-settings-window-on-launch.md](deployment/blank-swiftui-settings-window-on-launch.md) | Bug 排查 | 启动弹出空白「AIUsageMonitor 设置」窗口 = 唯一的 SwiftUI `Settings` 场景被 macOS 自动呈现 → 改纯 AppKit 入口 |
 | [github-auth-token.md](tooling/github-auth-token.md) | 工具决策 | GITHUB_TOKEN / gh CLI 认证方式 |
+| [popover-button-focus-ring.md](workflow/popover-button-focus-ring.md) | Bug 排查 | 弹窗内按钮"一直有框" = 焦点环非样式，`.focusable(false)` 解决；换 buttonStyle 无用 |
 | [repo-format-conventions.md](conventions/repo-format-conventions.md) | 约定 | README/About/版本号格式规范 |
