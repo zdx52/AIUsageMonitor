@@ -26,3 +26,4 @@
 | [github-auth-token.md](tooling/github-auth-token.md) | 工具决策 | GITHUB_TOKEN / gh CLI 认证方式 |
 | [popover-button-focus-ring.md](workflow/popover-button-focus-ring.md) | Bug 排查 | 弹窗内按钮"一直有框" = 焦点环非样式，`.focusable(false)` 解决；换 buttonStyle 无用 |
 | [repo-format-conventions.md](conventions/repo-format-conventions.md) | 约定 | README/About/版本号格式规范 |
+| [remote-gpu-temp-edge-only.md](workflow/remote-gpu-temp-edge-only.md) | Bug 排查 | 远程风扇卡片「GPU 温度」实为 amdgpu edge 板温（zzz 无 junction 传感器）→ 改标「GPU 板温（参考）」弱化展示，CPU Tctl 为主参考 |

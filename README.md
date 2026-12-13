@@ -17,7 +17,7 @@
   <img alt="License" src="https://img.shields.io/github/license/zdx52/AIUsageMonitor">
   <img alt="Swift" src="https://img.shields.io/badge/swift-5.0-orange">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-lightgray">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.13.11-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.13.12-blue">
 </p>
 
 AIUsageMonitor is a lightweight macOS menu bar system monitor that displays real-time laptop temperature, CPU usage, AI service usage (DeepSeek / Tavily / MiniMax / OpenRouter / Command Code / OpenCode GO / Open Design AMR), and Hindsight memory stats. Supports auto-refresh and manual refresh.
@@ -132,6 +132,10 @@ cp -r .build/release/AIUsageMonitor AIUsageMonitor.app/Contents/MacOS/
 ```
 
 ## Changelog
+
+### v1.13.12
+
+- 🌡️ **Fan card GPU row relabeled "GPU board temp (ref)" and visually muted** — the remote machine's amdgpu driver only exposes the edge (board) sensor with no junction core temperature, so the row is now clearly marked as a reference value (smaller, gray), with CPU temperature as the primary chip reference
 
 ### v1.13.11
 

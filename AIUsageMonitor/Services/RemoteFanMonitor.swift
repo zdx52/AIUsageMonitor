@@ -63,7 +63,8 @@ enum RemoteFanMonitor {
         return Double(num)
     }
 
-    /// GPU 温度段：amdgpu hwmon temp1_input 输出（毫摄氏度，如 45500 → 45.5°C）
+    /// GPU 温度段：amdgpu hwmon temp1_input 输出（毫摄氏度，如 45500 → 45.5°C）。
+    /// 注意：zzz(Strix Halo) 驱动只暴露 edge 板温、无 junction 核心结温，此值仅作参考。
     static func parseGpuTemp(_ segment: String) -> Double? {
         for line in segment.split(separator: "\n") {
             let token = line.trimmingCharacters(in: .whitespaces)

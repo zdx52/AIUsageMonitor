@@ -234,8 +234,10 @@ struct MenuBarView: View {
         ) {
             if let rpm = dataStore.fanRpm {
                 UsageRow(label: "风扇转速", value: "\(rpm) RPM")
+                // Strix Halo 单芯片设计：CPU(k10temp Tctl) 才是整颗芯片的主参考
                 UsageRow(label: "CPU 温度", value: dataStore.fanCpuTemp.map { String(format: "%.1f°C", $0) } ?? "—")
-                UsageRow(label: "GPU 温度", value: dataStore.fanGpuTemp.map { String(format: "%.1f°C", $0) } ?? "—")
+                // 远程机 amdgpu 只有 edge(板温) 传感器、无核心结温，弱化展示避免误读
+                UsageRow(label: "GPU 板温（参考）", value: dataStore.fanGpuTemp.map { String(format: "%.1f°C", $0) } ?? "—", muted: true)
             } else if fanCardNotConfigured {
                 Text("请先在设置中填写 SSH 地址与服务名")
                     .font(.caption)
@@ -765,7 +767,9 @@ struct UsageCard<Content: View>: View {
 struct UsageRow: View {
     let label: String
     let value: String
-    
+    /// 弱化行（参考值）：字号与字重降一档、颜色变 secondary
+    var muted: Bool = false
+
     var body: some View {
         HStack {
             Text(label)
@@ -773,8 +777,9 @@ struct UsageRow: View {
                 .foregroundStyle(.tertiary)
             Spacer()
             Text(value)
-                .font(.footnote)
-                .fontWeight(.semibold)
+                .font(muted ? .caption : .footnote)
+                .fontWeight(muted ? .regular : .semibold)
+                .foregroundStyle(muted ? .secondary : .primary)
         }
     }
 }
