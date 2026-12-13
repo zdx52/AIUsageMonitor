@@ -53,6 +53,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         setupRefreshTimer()
         
+        // 恢复风扇自动刷新勾选状态（上次勾选过就继续按「网速刷新」周期自动刷）
+        if UserDefaults.standard.bool(forKey: "fanAutoRefresh") {
+            dataStore.setFanAutoRefresh(true)
+        }
+        
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(userDefaultsDidChange),
@@ -285,6 +290,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setupRefreshTimer()
         setupHindsightTimer()
         setupNetworkSpeedTimer()
+        dataStore.fanAutoIntervalDidChange()
     }
     
     func setupHindsightTimer() {

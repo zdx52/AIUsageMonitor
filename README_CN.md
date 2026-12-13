@@ -13,7 +13,7 @@
   <img alt="License" src="https://img.shields.io/github/license/zdx52/AIUsageMonitor">
   <img alt="Swift" src="https://img.shields.io/badge/swift-5.0-orange">
   <img alt="macOS" src="https://img.shields.io/badge/platform-macOS-lightgray">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.13.10-blue">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.13.11-blue">
 </p>
 
 AIUsageMonitor 是一个 macOS 菜单栏轻量级系统监控工具，实时显示笔记本温度、CPU 使用率、AI 用量（DeepSeek / Tavily / MiniMax / OpenRouter / Command Code / OpenCode GO / Open Design AMR）和 Hindsight 记忆状态。支持自动刷新和手动刷新。
@@ -128,6 +128,11 @@ cp -r .build/release/AIUsageMonitor AIUsageMonitor.app/Contents/MacOS/
 ```
 
 ## 更新内容
+
+### v1.13.11
+
+- 🌡️ **风扇卡片显示 CPU/GPU 温度** — 每次刷新同时读远程风扇守护日志里的 CPU 温度和 amdgpu hwmon 的 GPU 温度（按驱动名扫描，不怕 hwmon 编号变化），转速 + CPU 温度 + GPU 温度三行显示；卡片标题改为「设备名 风扇/温度」
+- 🔁 **风扇自动刷新开关** — 刷新按钮旁新增「自动」勾选框：勾上后按设置里「网速刷新」的周期自动刷新（勾选状态记住、重启自动恢复，带防堆积保护上一次 SSH 没回来就跳过），不勾照旧纯手动
 
 ### v1.13.10
 

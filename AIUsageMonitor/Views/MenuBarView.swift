@@ -228,12 +228,14 @@ struct MenuBarView: View {
     private var fanCard: some View {
         UsageCard(
             icon: "fan",
-            title: "\(fanDeviceName) 风扇",
+            title: "\(fanDeviceName) 风扇/温度",
             iconColor: .teal,
             backgroundColor: .teal.opacity(0.08)
         ) {
             if let rpm = dataStore.fanRpm {
                 UsageRow(label: "风扇转速", value: "\(rpm) RPM")
+                UsageRow(label: "CPU 温度", value: dataStore.fanCpuTemp.map { String(format: "%.1f°C", $0) } ?? "—")
+                UsageRow(label: "GPU 温度", value: dataStore.fanGpuTemp.map { String(format: "%.1f°C", $0) } ?? "—")
             } else if fanCardNotConfigured {
                 Text("请先在设置中填写 SSH 地址与服务名")
                     .font(.caption)
@@ -254,6 +256,14 @@ struct MenuBarView: View {
                         .font(.caption)
                 }
                 .focusable(false)
+                Toggle("自动", isOn: Binding(
+                    get: { dataStore.fanAutoRefresh },
+                    set: { dataStore.setFanAutoRefresh($0) }
+                ))
+                .toggleStyle(.checkbox)
+                .font(.caption)
+                .focusable(false)
+                .help("勾选后按设置里「网速刷新」的周期自动刷新")
             }
         }
     }

@@ -74,7 +74,12 @@ class DataStore: ObservableObject {
     @Published var nextRefreshAt: Date?
     @Published var temperatureData: TemperatureData?
     @Published var fanRpm: Int?
+    @Published var fanCpuTemp: Double?
+    @Published var fanGpuTemp: Double?
     @Published var fanFailed = false
+    @Published var fanAutoRefresh = false
+    private var fanAutoTimer: Timer?
+    private var fanFetching = false
     
     func refreshAll() async {
         isLoading = true
@@ -337,21 +342,56 @@ class DataStore: ObservableObject {
         temperatureData = TemperatureMonitor.shared.getStatus()
     }
 
-    /// 手动刷新远程风扇转速（ssh 阻塞调用放后台；SSH 地址/服务名未配置时直接标记失败）
+    /// 手动刷新远程风扇状态（ssh 阻塞调用放后台；SSH 地址/服务名未配置时直接标记失败）
     func refreshFan() {
         let target = UserDefaults.standard.string(forKey: "fanSshTarget") ?? ""
         let unit = UserDefaults.standard.string(forKey: "fanSystemdUnit") ?? ""
         guard !target.isEmpty, !unit.isEmpty else {
             fanRpm = nil
+            fanCpuTemp = nil
+            fanGpuTemp = nil
             fanFailed = true
             return
         }
-        Task.detached {
-            let rpm = RemoteFanMonitor.fetchRpm(target: target, unit: unit)
+        // 上一次 ssh 还没回来就跳过本次（自动模式下防止进程堆积）
+        guard !fanFetching else { return }
+        fanFetching = true
+        Task.detached { [weak self] in
+            let status = RemoteFanMonitor.fetchStatus(target: target, unit: unit)
             await MainActor.run {
-                self.fanRpm = rpm
-                self.fanFailed = (rpm == nil)
+                guard let self else { return }
+                self.fanRpm = status.rpm
+                self.fanCpuTemp = status.cpuTemp
+                self.fanGpuTemp = status.gpuTemp
+                self.fanFailed = (status.rpm == nil)
+                self.fanFetching = false
             }
         }
+    }
+
+    /// 风扇自动刷新开关：勾选后按「网速刷新」设置的周期自动刷新，状态持久化
+    func setFanAutoRefresh(_ on: Bool) {
+        let changed = (fanAutoRefresh != on)
+        fanAutoRefresh = on
+        // 只在值真变化时写 UserDefaults：写默认值会触发 didChangeNotification
+        // → userDefaultsDidChange → fanAutoIntervalDidChange → 这里，不限就死循环
+        if changed {
+            UserDefaults.standard.set(on, forKey: "fanAutoRefresh")
+        }
+        fanAutoTimer?.invalidate()
+        fanAutoTimer = nil
+        guard on else { return }
+        let interval = min(max(UserDefaults.standard.object(forKey: "networkSpeedInterval") as? Double ?? 1, 1), 10)
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshFan() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        fanAutoTimer = timer
+    }
+
+    /// 「网速刷新」间隔设置变化时，按新周期重建风扇自动刷新定时器
+    func fanAutoIntervalDidChange() {
+        guard fanAutoRefresh else { return }
+        setFanAutoRefresh(true)
     }
 }

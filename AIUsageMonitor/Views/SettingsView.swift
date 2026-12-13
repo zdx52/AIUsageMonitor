@@ -382,7 +382,7 @@ struct SettingsView: View {
                             TextField("fan-sync", text: $fanSystemdUnit)
                                 .textFieldStyle(.roundedBorder)
 
-                            Text("手动刷新时通过 SSH 读取远程服务器风扇日志里的实际转速")
+                            Text("通过 SSH 读取远程服务器风扇日志里的实际转速与 CPU/GPU 温度；勾选卡片上的「自动」后按「网速刷新」周期自动读取")
                                 .font(.caption2)
                                 .foregroundColor(.secondary)
                         }
